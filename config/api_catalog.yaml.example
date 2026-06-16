@@ -1,0 +1,12 @@
+# 接口目录示例（复制为 api_catalog.yaml 并在 settings 中配置 api_catalog_file）
+# api_call.extra.ref 引用下列 key
+
+create_role:
+  method: POST
+  path: /api/v1/roles
+  default_body:
+    status: 1
+
+list_roles:
+  method: GET
+  path: /api/v1/roles

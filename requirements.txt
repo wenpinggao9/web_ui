@@ -1,0 +1,21 @@
+# UI Automation v3 - minimal runtime dependencies
+
+# LLM
+httpx>=0.27.0
+
+# Web API (optional HTTP task mode)
+fastapi>=0.124.0
+uvicorn>=0.38.0
+python-multipart>=0.0.20
+pydantic>=2.12.0
+pydantic-settings>=2.12.0
+
+# Runtime Worker (local_worker mode)
+flask>=2.0.0
+requests>=2.32.0
+
+# Browser automation
+playwright>=1.57.0
+
+# Config / parsing
+pyyaml>=6.0

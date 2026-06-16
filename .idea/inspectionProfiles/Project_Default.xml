@@ -1,0 +1,14 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="PyUnresolvedReferencesInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredIdentifiers">
+        <list>
+          <option value="day06.删除三天前的日志文件.time" />
+          <option value="md5加密" />
+          <option value="tcms.*" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>

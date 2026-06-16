@@ -1,0 +1,87 @@
+# UI Automation v3 - Configuration template
+# Copy to config/settings.yaml and fill in env var names / local values.
+# Do NOT commit real API keys or passwords.
+
+llm:
+  provider: anthropic
+  api_key_env: LLM_API_KEY
+  base_url_env: LLM_BASE_URL
+  model_env: LLM_MODEL
+
+qwen:
+  api_key_env: QWEN_API_KEY
+  base_url_env: QWEN_CHAT_COMPLETIONS_URL
+  base_url: https://api.example.com/v1/chat/completions
+  model_env: qwen3-vl-30b-a3b-instruct
+  temperature: 0.2
+  max_tokens: 4096
+
+format:
+  max_tokens: 32768
+  temperature: 0.2
+  thinking:
+    type: disabled
+  timeout: 600.0
+  batch_threshold: 20000
+  enable_compression: true
+  max_prompt_length: 100000
+
+ui_test:
+  reorder_cases_after_parse: true
+  llm:
+    api_key_env: UI_TEST_LLM_API_KEY
+    base_url_env: UI_TEST_LLM_BASE_URL
+    model_env: UI_TEST_LLM_MODEL
+    temperature: 0.1
+    max_tokens: 4096
+    timeout: 300.0
+    max_retries: 3
+    retry_delay: 2.0
+  browser:
+    headless: false
+    browser_type: chromium
+    viewport_width: 2560
+    viewport_height: 1271
+    device_scale_factor: 1
+    launch_args:
+      - --no-sandbox
+      - --disable-gpu
+  output:
+    base_dir: "output/ui_test"
+    code_dir: "output/ui_test/code"
+
+ui_automation:
+  base_url: "http://127.0.0.1:8080/#/login"
+  login_username: UI_AUTOMATION_USERNAME
+  login_password: UI_AUTOMATION_PASSWORD
+  # 模块导航映射；可复制 config/feature_selectors.example.py 后改路径
+  feature_mapping_file: "src/ui/navigation/feature_selectors.py"
+  enable_navigation: true
+  # 上传用例资源目录（相对项目根）；留空则使用 test_assets/
+  test_files_library_dir: ""
+  default_upload_file_name: "sample.docx"
+  upload_ref_key: "upload_file"
+  # 报告水印（HTML 顶栏/页脚/可选斜向大字；JSON 写入 _watermark 字段）
+  watermark:
+    enabled: true
+    banner: "安大叔"
+    footer: "安大叔"
+    overlay: "安大叔"
+  #  show_in_json: true
+  # 流程画布（Vue Flow）专项动作，默认关闭
+  enable_flow_canvas: false
+  # HTTP 接口调用（api_call）可选扩展，默认关闭；删除 src/ui/extensions/api_call 可彻底移除
+  enable_api_call: false
+  api_base_url: ""
+  api_catalog_file: ""
+  flow_canvas:
+    iframe_name: "canvas-iframe"
+    canvas_root_selectors:
+      - ".vue-flow"
+      - "[data-testid='flow-canvas']"
+      - "#flow-canvas-root"
+    node_title_selector: "[class*='node-title'], .flow-node__title"
+    node_func_name_selector: "[class*='func-name'], [class*='funcName']"
+    node_selector: ".vue-flow__node"
+    handle_selector: ".vue-flow__handle"
+    edge_selector: ".vue-flow__edge"
