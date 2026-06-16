@@ -126,8 +126,14 @@ BASE_SYSTEM_PROMPT = """
 
 你必须将预期结果转换为断言动作，且**所有断言动作必须排在操作步骤之后**。断言类型包括：
 - assert_text：验证某元素包含特定文本，或（见【4】）验证页面**不出现**失败类文案
-- assert_count：验证某类元素数量等于某值（常用于分页、列表）
+- assert_count：验证某类元素/列表/分页数量；默认 extra.operator=eq（等于）
+  * 至少/不少于/至少显示 N 条 -> extra.operator: "gte"
+  * 不超过/至多 N 条 -> extra.operator: "lte"
+  * 多于/超过 N 条 -> extra.operator: "gt"
+  * 少于/不足 N 条 -> extra.operator: "lt"
+  * 恰好/共/显示 N 条 -> extra.operator: "eq"（可省略）
   * 示例：{type: "assert_count", intent: "验证列表中有10条数据", value: 10}
+  * 示例：{type: "assert_count", intent: "验证列表至少有一条数据", value: 1, extra: {operator: "gte"}}
 - assert_table：**仅**用于明确涉及**表格/列表组件结构**的断言：排序、筛选、列名/列值、分页条数等；执行器只会从原生 table、th 或 class 含 el-table / ant-table / table 的 div 中选中节点
   * 示例：{type: "assert_table", intent: "验证表格按创建时间倒序排列", extra: {ordering: "desc"}}
 - assets：通用断言，用于检查某文本是否出现在页面任何位置（正向断言）；**若预期为业务「xxx成功」类，不要用 assets 做「成功」正向匹配，应改用【4】的否定 assert_text**
@@ -135,7 +141,8 @@ BASE_SYSTEM_PROMPT = """
 【4】断言设计规范
 
 - 若预期为「列表/协同中心列表**展示**某条记录、某类任务、某类关键词、某标题」等（**仅仅**校验页面上**出现**某段文本/某行内容**，未要求列结构、排序、筛选、条数）-> 使用 **assert_text**（必要时 value 填应出现的任务名/关键词）或 **assets**。**不要**用 assert_table（多数业务列表不是 el-table/ant-table，会导致候选元素为 0）
-- 若预期明确要数行数/总条数 -> assert_count；若同时涉及表格列/排序/筛选 -> assert_table
+- 若预期明确要数行数/总条数 -> assert_count（按语义设 extra.operator：至少用 gte、至多/不超过用 lte、超过用 gt、不足用 lt、恰好用 eq）；若同时涉及表格列/排序/筛选 -> assert_table
+- 若预期为「至少/至多/超过/不足 N 条」-> assert_count + operator，不要用 assert_text
 - 若预期为"按创建时间倒序" -> assert_table + ordering 字段
 - 若预期为"进入某页面"（页面标题/模块名等）-> assert_text 或 assets，value 为页面可见的标题或特征文案（非「成功」类 Toast）
 - **若预期为业务「xxx成功」**（如：文件上传成功、保存成功、删除成功、操作成功、提交成功、导入成功等）：**禁止**生成对「xxx成功」或「成功」提示的**正向** assert_text/assets（易因 Toast/DOM 选错而失败）。必须改为 **assert_text** 否定断言**：验证页面**不存在**对应的失败提示文案；intent 必须包含否定词之一：**无、不包含、没有、不显示、不存在**；value 为对应失败关键词

@@ -22,6 +22,40 @@ ELEMENT_REQUIRED_ACTIONS = {"click", "hover", "fill", "assert_text", "assert_cou
 # element_resolver 在菜单导航中若模型选择不跳转，_resolve_selector 返回此占位符（勿作真实 selector）
 SKIP_MENU_NAVIGATION_SELECTOR = "__SKIP_MENU_NAVIGATION__"
 
+# [2026-06-16 新增] assert_count 数量比较符（extra.operator，默认 eq 兼容旧行为）
+_COUNT_OPERATORS = frozenset({"eq", "gte", "lte", "gt", "lt"})
+_COUNT_OP_SYMBOL = {"eq": "==", "gte": ">=", "lte": "<=", "gt": ">", "lt": "<"}
+
+
+def _parse_count_operator(extra: Dict[str, Any]) -> str:
+    op = str((extra or {}).get("operator") or "eq").lower().strip()
+    if op in _COUNT_OPERATORS:
+        return op
+    if op:
+        logger.warning("assert_count 非法 operator=%s，回退 eq", op)
+    return "eq"
+
+
+def _compare_assert_count(actual: int, expected: int, operator: str) -> bool:
+    if operator == "gte":
+        return actual >= expected
+    if operator == "lte":
+        return actual <= expected
+    if operator == "gt":
+        return actual > expected
+    if operator == "lt":
+        return actual < expected
+    return actual == expected
+
+
+def _count_assert_result(
+    ok: bool, actual: int, expected: int, operator: str, label: str
+) -> Tuple[bool, str]:
+    op_sym = _COUNT_OP_SYMBOL.get(operator, "==")
+    if ok:
+        return True, f"{label}断言通过: 实际 {actual} {op_sym} 期望 {expected}"
+    return False, f"{label}断言失败: 实际 {actual}, 期望 {op_sym} {expected}"
+
 
 class ActionDispatcher:
     """统一分发 Playwright 动作的执行器"""
@@ -4430,13 +4464,21 @@ class ActionDispatcher:
             logger.warning(f"Toast 断言执行失败: {e}")
             return False, f"Toast 断言失败: {e}"
     
+    def _assert_count_matches(
+        self, actual: int, expected_int: int, operator: str, label: str
+    ) -> Tuple[bool, str]:
+        ok = _compare_assert_count(actual, expected_int, operator)
+        return _count_assert_result(ok, actual, expected_int, operator, label)
+
     def _handle_assert_count(self, selector: str, value: Any, extra: Dict[str, Any], intent: str = "") -> Tuple[bool, str]:
         """处理 assert_count 动作"""
+        extra = extra or {}
         # 检查是否是分页总数验证场景
         is_pagination_count = any(kw in intent for kw in ["分页", "总数", "总条数", "总记录"])
+        use_relative_pagination = value == -1 and is_pagination_count
         
         # 如果 value 是 -1 且涉及分页，表示需要从初始值计算（减少1）
-        if value == -1 and is_pagination_count:
+        if use_relative_pagination:
             # 先获取当前总数
             current_count = self._get_current_count(selector, intent)
             if current_count is None:
@@ -4469,6 +4511,9 @@ class ActionDispatcher:
                 if current_count is not None:
                     self.case_state["initial_count"] = current_count
                     logger.info(f"记录初始分页总数: {current_count}")
+
+        # [2026-06-16 新增] 分页 value:-1 相对等于特例；其余走 extra.operator（默认 eq）
+        operator = "eq" if use_relative_pagination else _parse_count_operator(extra)
         
         # 等待页面稳定
         self._wait_dom_stable(timeout=2000)
@@ -4533,9 +4578,11 @@ class ActionDispatcher:
                     """)
                     
                     if total_pages is not None:
-                        if total_pages == expected_int:
-                            return True, f"分页总数断言通过: {total_pages}"
-                        return False, f"分页总数断言失败: 期望 {expected_int}, 实际 {total_pages}"
+                        # [2026-06-16 前] if total_pages == expected_int: return True, ...
+                        # [2026-06-16 前] return False, f"分页总数断言失败: 期望 {expected_int}, 实际 {total_pages}"
+                        return self._assert_count_matches(
+                            int(total_pages), expected_int, operator, "分页总数"
+                        )
                 except Exception as e:
                     logger.debug(f"从分页控件提取总页数失败: {e}，回退到统计元素数量")
             
@@ -4543,9 +4590,11 @@ class ActionDispatcher:
             if tag == "tbody":
                 try:
                     row_count = locator.evaluate("element => element.querySelectorAll('tr').length")
-                    if row_count == expected_int:
-                        return True, f"表格行数断言通过: {row_count}"
-                    return False, f"表格行数断言失败: 期望 {expected_int}, 实际 {row_count}"
+                    # [2026-06-16 前] if row_count == expected_int: return True, ...
+                    # [2026-06-16 前] return False, f"表格行数断言失败: 期望 {expected_int}, 实际 {row_count}"
+                    return self._assert_count_matches(
+                        int(row_count), expected_int, operator, "表格行数"
+                    )
                 except Exception:
                     pass
             
@@ -4554,9 +4603,11 @@ class ActionDispatcher:
                 try:
                     # 统计直接子元素 li 的数量
                     item_count = locator.evaluate("element => element.querySelectorAll(':scope > li').length")
-                    if item_count == expected_int:
-                        return True, f"列表项数断言通过: {item_count}"
-                    return False, f"列表项数断言失败: 期望 {expected_int}, 实际 {item_count}"
+                    # [2026-06-16 前] if item_count == expected_int: return True, ...
+                    # [2026-06-16 前] return False, f"列表项数断言失败: 期望 {expected_int}, 实际 {item_count}"
+                    return self._assert_count_matches(
+                        int(item_count), expected_int, operator, "列表项数"
+                    )
                 except Exception:
                     pass
             
@@ -4575,9 +4626,9 @@ class ActionDispatcher:
             elements = self.page.locator(selector).all()
             actual = len(elements)
         
-        if actual == expected_int:
-            return True, f"数量断言通过: {actual}"
-        return False, f"数量断言失败: 期望 {expected_int}, 实际 {actual}"
+        # [2026-06-16 前] if actual == expected_int: return True, f"数量断言通过: {actual}"
+        # [2026-06-16 前] return False, f"数量断言失败: 期望 {expected_int}, 实际 {actual}"
+        return self._assert_count_matches(actual, expected_int, operator, "数量")
     
     def _get_current_count(self, selector: str, intent: str) -> Optional[int]:
         """

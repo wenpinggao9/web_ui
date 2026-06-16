@@ -67,9 +67,24 @@ FILL_ANCHOR_SECTION_MAX_CHARS = 24_000
 # 重试策略二次 LLM 使用的摘要上限（与主校验分离以省 token）
 POST_VERIFY_RETRY_PLAN_MAX_DOM_CHARS = 120_000
 
-POST_VERIFY_RETRY_PLAN_SYSTEM = """单步校验失败后，判断下一轮重试重点。只输出 JSON：
-{"retry_focus": "value"|"selector"|"both"|"none", "suggested_value": null|string, "resolver_hint": null|string, "rationale": "..."}
-value=改输入；selector=换控件（resolver_hint 给解析器）；both=两者；none=默认重解析。"""
+POST_VERIFY_RETRY_PLAN_SYSTEM = """你是 UI 自动化「单步失败后的重试策略」助手。
+上一步在浏览器中已执行，但页面结果校验未通过。请根据 failure_reason、意图、已填入的 value、页面摘要判断**下一轮应先改什么**；failure_reason 若误归因到无关字段，你应在 rationale 中纠正并据此选择 retry_focus。
+
+只输出一个 JSON 对象，不要其它文字：
+{
+  "retry_focus": "value" | "selector" | "both" | "none",
+  "suggested_value": null 或字符串,
+  "resolver_hint": null 或字符串,
+  "rationale": "一句中文说明"
+}
+
+字段含义：
+- value：目标控件选对了，但输入内容不对（如小写、去掉非法字符、改长度等）。系统会**保留上一轮解析到的同一 selector**，主要改 value。
+- selector：应换目标控件再执行；可填 resolver_hint 给元素解析器（中文断句：如占位符、label、所在弹窗名）。
+- both：既要换控件也要改值。
+- none：信息不足，由默认逻辑（排除已用 selector 后重解析）处理。
+
+对 fill / upload：若 failure_reason 与页面摘要表明问题主要在**填错内容/不符合该字段规则**，优先 retry_focus 为 "value"；suggested_value 为**可直接填入表单的纯文本**（勿带解释、引号或 markdown）。"""
 
 
 def _normalize_post_verify_retry_plan(raw: Dict[str, Any]) -> Dict[str, Any]:

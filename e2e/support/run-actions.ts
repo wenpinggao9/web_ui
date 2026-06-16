@@ -96,9 +96,26 @@ export async function runUiActions(page: Page, actions: UiAction[]): Promise<voi
         break;
       }
       case 'assert_count': {
-        const expected = extra.count ?? value;
-        const elements = await page.locator(selector).all();
-        expect(elements.length).toBe(parseInt(String(expected), 10));
+        const expected = parseInt(String(extra.count ?? value), 10);
+        const actual = (await page.locator(selector).all()).length;
+        const op = String(extra.operator ?? 'eq').toLowerCase();
+        switch (op) {
+          case 'gte':
+            expect(actual).toBeGreaterThanOrEqual(expected);
+            break;
+          case 'lte':
+            expect(actual).toBeLessThanOrEqual(expected);
+            break;
+          case 'gt':
+            expect(actual).toBeGreaterThan(expected);
+            break;
+          case 'lt':
+            expect(actual).toBeLessThan(expected);
+            break;
+          default:
+            expect(actual).toBe(expected);
+            break;
+        }
         break;
       }
       case 'assert_table': {

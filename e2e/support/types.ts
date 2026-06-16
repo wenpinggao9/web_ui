@@ -9,6 +9,8 @@ export type ActionExtra = {
   condition?: string;
   key?: string;
   count?: number | string;
+  /** assert_count 比较符：eq（默认）| gte | lte | gt | lt */
+  operator?: string;
   columns?: string[];
   inputs?: {
     file?: {

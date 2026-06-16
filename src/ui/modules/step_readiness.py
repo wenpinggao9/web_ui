@@ -22,15 +22,17 @@ READINESS_SYSTEM_PROMPT = """你是 UI 自动化「就绪判断与恢复」助�
 额外规则 (必填项)：
 - 若页面存在未填写的必填项，且下一步是提交/保存/发布/确认等"提交类动作"，必须判定为 ready=false。
 - 此时 recovery_actions 需要优先包含"先补全必填项"的动作，再继续提交。
+
 - 若**已满足**，输出：{"ready": true}
 - 若**未满足**，输出：{"ready": false, "recovery_actions": [...]}
-- recovery_actions 应包含 1～5 条最小化的 UI 操作。每条必须为 JSON 对象：
-  - type：限定为 click、fill、goto、wait（文件上传用 click 打开选择器，勿用 upload）
-  - intent：自然语言描述该步操作（必填）
-  - value：仅 fill 或 wait 需要（wait 为秒数）
-- 禁止输出 CSS/XPath 等 selector。
-- 勿输出与即将执行的下一条动作重复或无意义的点击。
-- 只输出一个 JSON 对象，不要其它文字。"""
+  `recovery_actions` 应包含 1～5 条最小必要**的界面操作，使页面进入可执行下一条动作的状态。每条必须为 JSON 对象：
+  - `type`：仅允许 `click`、`fill`、`goto`、`wait`（需要上传时用 click 打开选择器即可，勿输出 upload）
+  - `intent`：自然语言，描述该步操作意图（必填）
+  - `value`：仅 fill 或 wait 可能需要（wait 为秒数数字）
+
+禁止输出 CSS/XPath 等 selector；不要输出与下一条动作重复的无意义点击。
+
+只输出一个 JSON 对象，不要其它文字。"""
 
 _TYPES_WITH_READINESS = frozenset({"click", "hover", "fill", "upload", "goto"})
 
