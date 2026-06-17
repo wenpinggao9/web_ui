@@ -57,11 +57,10 @@ PYTHONPATH=. python -m src.ui.runtime_worker.cli \
   --server http://127.0.0.1:8000 --token YOUR_TOKEN --name worker-1
 ```
 
-## 开源说明
+## 说明
 
 - 请勿将 `config/settings.yaml`、`.env` 或含真实密钥的文件提交到版本库。
 - 运行产物默认写入 `output/ui_test/`（已在 `.gitignore` 中忽略）。
-- 开源版自带**最小 Skills 包**（`SKILL.md` + 精简提示词）；扩展 `component_structures` 可手动编辑 `SKILL.md` frontmatter。
 - **报告水印**：在 `config/settings.yaml` 的 `ui_automation.watermark` 配置顶栏/页脚/斜向大字，并写入 JSON 报告的 `_watermark` 字段。
 
 ## License
